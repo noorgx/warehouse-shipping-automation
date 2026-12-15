@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { km, plan, type Location, type Stock } from '../../src/domain/allocate.js';
 import { choose, type Quote } from '../../src/domain/rates.js';
 import { easypostValid, shopifyValid } from '../../src/domain/signatures.js';
+import { backorderText } from '../../src/domain/emails.js';
 
 const LOCS: Location[] = [
 	{ id: 'lon-wh', kind: 'own', lat: 51.5072, lon: -0.1276 },
@@ -60,5 +61,16 @@ describe('webhook signatures', () => {
 		expect(shopifyValid('s', body + ' ', createHmac('sha256', 's').update(body).digest('base64'))).toBe(false);
 		expect(easypostValid('k', body, 'hmac-sha256-hex=' + createHmac('sha256', 'k').update(body).digest('hex'))).toBe(true);
 		expect(easypostValid('k', body, undefined)).toBe(false);
+	});
+});
+
+describe('backorder email', () => {
+	it('lists each missing item by name and quantity, not as raw data', () => {
+		const text = backorderText([{ sku: 'KETTLE-1', qty: 1 }, { sku: 'MUG-BLK', qty: 2 }], new Map([['KETTLE-1', 'Gooseneck kettle'], ['MUG-BLK', 'Stoneware mug, black']]));
+		expect(text).toBe('These items will ship separately when back in stock:\n- 1 x Gooseneck kettle (KETTLE-1)\n- 2 x Stoneware mug, black (MUG-BLK)\n');
+	});
+
+	it('falls back to the SKU when a title is missing', () => {
+		expect(backorderText([{ sku: 'NEW-1', qty: 3 }], new Map())).toContain('- 3 x NEW-1\n');
 	});
 });

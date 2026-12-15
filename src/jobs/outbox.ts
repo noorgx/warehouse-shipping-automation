@@ -1,6 +1,7 @@
 // Outbox worker: claims pending side effects with SKIP LOCKED (several workers can run), retries with backoff, dead after 8.
 import nodemailer from 'nodemailer';
 import { odooProductId, odooSetQuantity, shipstationCreateOrder, shopifyFulfil } from '../adapters/partners.js';
+import { backorderText, type Shortage } from '../domain/emails.js';
 import { processShipment } from '../domain/shipping.js';
 import { config } from '../lib/config.js';
 import { pool } from '../lib/db.js';
@@ -8,7 +9,7 @@ import { pool } from '../lib/db.js';
 const mailer = nodemailer.createTransport({ host: config.smtp.host, port: config.smtp.port, secure: false, ignoreTLS: true });
 const MAX_ATTEMPTS = 8;
 
-async function email(p: { template: string; shipmentId?: number; orderId?: number; rma?: string; shortages?: unknown }) {
+async function email(p: { template: string; shipmentId?: number; orderId?: number; rma?: string; shortages?: Shortage[] }) {
 	let to: string, subject: string, text: string;
 	if (p.shipmentId) {
 		const s = (await pool.query(`select s.*, o.email, o.order_number from shipments s join orders o on o.id = s.order_id where s.id = $1`, [p.shipmentId])).rows[0];
@@ -26,7 +27,10 @@ async function email(p: { template: string; shipmentId?: number; orderId?: numbe
 		const o = (await pool.query('select email, order_number from orders where id = $1', [p.orderId])).rows[0];
 		to = o.email;
 		subject = `Order ${o.order_number}: some items are on backorder`;
-		text = `These items will ship separately when back in stock: ${JSON.stringify(p.shortages)}\n`;
+		const shortages = p.shortages ?? [];
+		const titles = new Map<string, string>((await pool.query('select sku, title from skus where sku = any($1)', [shortages.map((x) => x.sku)])).rows
+			.map((r) => [r.sku, r.title]));
+		text = backorderText(shortages, titles);
 	}
 	await mailer.sendMail({ from: config.smtp.from, to, subject, text });
 }
