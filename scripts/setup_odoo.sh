@@ -7,7 +7,8 @@ export MSYS_NO_PATHCONV=1
 docker compose --profile odoo up -d odoo
 docker compose --profile odoo run --rm --no-deps odoo odoo -d odoo -i stock --stop-after-init --db_host postgres --db_user odoo --db_password odoo-local-only 2>&1 | tail -2
 out=$(docker compose --profile odoo run --rm --no-deps -T odoo sh -c 'odoo shell -d odoo --db_host postgres --db_user odoo --db_password odoo-local-only --no-http < /bootstrap.py' 2>/dev/null | grep '^WMS_ODOO ' | cut -d' ' -f2-)
-echo "$out" | python3 -c "
+py=python3; "$py" -c "" 2>/dev/null || py=python   # python3 on Linux; on Windows python3 can be a store stub
+echo "$out" | "$py" -c "
 import json, sys, subprocess
 d = json.load(sys.stdin)
 sql = ''.join(f\"update locations set odoo_location_id = {v} where id = '{k}';\" for k, v in d['locations'].items())
