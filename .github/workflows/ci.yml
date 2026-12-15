@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24", cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Unit tests (allocation, rate choice, webhook signatures)
+        run: npm test
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24", cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Start app, 2 workers, provider simulator, Postgres, Mailpit
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: End to end (allocation, labels, replays, express, 3PL split, backorder, carrier outage, tracking, returns, 60-order oversell race)
+        run: npx vitest run tests/e2e
+      - name: Odoo 20 (Inventory) + bootstrap + full stock push
+        run: |
+          bash scripts/setup_odoo.sh
+          curl -sf -X POST -H "Authorization: Bearer warehouse-local-only" localhost:8080/api/admin/odoo-sync
+      - name: Odoo on-hand equals the WMS for every location and SKU
+        run: ODOO=1 ODOO_API_KEY=$(cat .odoo-key) npx vitest run tests/e2e -t "Odoo stays in step"
+      - if: failure()
+        run: docker compose --profile odoo logs --tail 120 app worker sim odoo
