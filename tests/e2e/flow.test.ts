@@ -1,5 +1,6 @@
 // End to end against the compose stack: Shopify webhook -> allocation -> labels -> tracking -> returns -> Odoo.
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -36,12 +37,25 @@ const stock = async (loc: string, sku: string) => (await q('select on_hand, rese
 const shipmentsOf = (orderId: number) => q('select * from shipments where order_id = $1 order by location_id', [orderId]);
 const mails = async (to: string) => (await j(`${MAIL}/api/v1/search?query=to:${encodeURIComponent(to)}`)).body.messages as { Subject: string }[];
 
+// The order flows start from the seed: earlier runs on the same database used up stock, so allocations would change.
+// Stock comes from the seed file itself, so the numbers live in one place. Scoped to the order suites, so a run of
+// only the Odoo check (CI, after the flows) keeps the stock it compares.
+const seedStock = readFileSync(new URL('../../sql/002_seed.sql', import.meta.url), 'utf8').match(/insert into stock_levels[\s\S]*?;/)![0];
+
 beforeAll(async () => {
 	await j(`${SIM}/sim/calls`, { method: 'DELETE' });
 });
 afterAll(() => db.end());
 
 describe('orders', () => {
+	beforeAll(async () => {
+		await db.query(`truncate inbox, orders, order_lines, allocations, shipments, tracking_events, returns, return_lines, outbox, stock_moves
+			restart identity cascade`);
+		await db.query('delete from stock_levels');
+		await db.query(seedStock);
+		await fetch(`${MAIL}/api/v1/messages`, { method: 'DELETE' });
+	});
+
 	let orderId: number;
 	const o = order([{ sku: 'MUG-BLK', quantity: 2 }, { sku: 'KETTLE-1', quantity: 1 }]);
 
