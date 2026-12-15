@@ -17,7 +17,16 @@ Node 24 · TypeScript · Fastify · Postgres 17 · Odoo 20 (JSON-2 API) · EasyP
 | Carrier outage | EasyPost returning 503: quote skipped and recorded, label bought from Shippo, order shipped |
 | Tracking | one email per status; duplicate and late out-of-order updates ignored (parcel never moves back from delivered) |
 | Odoo 20 | real Inventory instance in CI; after the run, Odoo on-hand equals the WMS for all 12 location/SKU rows (41 stock pushes) |
-| Tests | 9 unit (allocation, rate choice, Shopify and EasyPost HMAC) + 11 e2e + Odoo parity |
+| Tests | 11 unit (allocation, rate choice, Shopify and EasyPost HMAC, backorder email) + 11 e2e + Odoo parity |
+
+## Screenshots
+Local stack after the end-to-end run and the Odoo stock push.
+
+| | |
+|---|---|
+| ![Lookup](docs/screenshots/01-returns-lookup.png) **Returns portal:** order number + email | ![Items](docs/screenshots/02-returns-items.png) **Returnable items:** quantities capped by what was delivered and already returned |
+| ![Label](docs/screenshots/03-returns-label.png) **RMA and label** bought from the cheapest carrier | ![Emails](docs/screenshots/04-customer-emails.png) **Customer emails:** shipped, backorder, return label, one per event |
+| ![Backorder](docs/screenshots/05-backorder-email.png) **Backorder email:** items by name and quantity | ![Odoo](docs/screenshots/06-odoo-stock.png) **Odoo 20 Inventory:** on-hand pushed from the WMS (kettles at 0 after the 60-order race) |
 
 ## How it works
 
