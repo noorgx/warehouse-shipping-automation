@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.odoo-key
+.env
+test-results/
