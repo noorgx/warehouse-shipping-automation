@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Returns · Kettle &amp; Co</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.3/dist/css/tabler.min.css">
+</head>
+<body>
+<div class="page page-center">
+  <div class="container container-tight py-4">
+    <div class="text-center mb-4"><h1 class="h2">Kettle &amp; Co returns</h1><p class="text-secondary">30 days from delivery. Free return label.</p></div>
+    <div class="card card-md">
+      <div class="card-body" id="step1">
+        <h2 class="card-title">Find your order</h2>
+        <form onsubmit="lookup(event)">
+          <div class="mb-3"><label class="form-label" for="num">Order number</label><input id="num" class="form-control" placeholder="#1001" required></div>
+          <div class="mb-3"><label class="form-label" for="email">Email used for the order</label><input id="email" type="email" class="form-control" required></div>
+          <button class="btn btn-primary w-100" id="find">Find order</button>
+        </form>
+      </div>
+      <div class="card-body d-none" id="step2">
+        <h2 class="card-title">What are you returning?</h2>
+        <p class="text-secondary" id="window"></p>
+        <form onsubmit="submitReturn(event)">
+          <div id="lines" class="mb-3"></div>
+          <div class="mb-3"><label class="form-label" for="reason">Reason</label>
+            <select id="reason" class="form-select"><option>Damaged in transit</option><option>Wrong item</option><option>Changed my mind</option><option>Does not fit my setup</option></select></div>
+          <button class="btn btn-primary w-100" id="create">Get my return label</button>
+        </form>
+      </div>
+      <div class="card-body d-none" id="step3">
+        <h2 class="card-title">Return <span id="rma"></span> created</h2>
+        <p>We emailed the label too. Drop the parcel at any carrier point within 14 days.</p>
+        <a id="label" class="btn btn-success w-100" target="_blank" rel="noopener">Download return label</a>
+        <p class="text-secondary mt-3 mb-0">Tracking: <span id="trk"></span></p>
+      </div>
+      <div class="card-footer text-danger d-none" id="err"></div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let ctx = {};
+function show(err) { $("err").textContent = err || ""; $("err").classList.toggle("d-none", !err); }
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+async function lookup(e) {
+  e.preventDefault(); show();
+  try {
+    ctx = {orderNumber: $("num").value.trim(), email: $("email").value.trim()};
+    const r = await post("/api/returns/lookup", ctx);
+    $("window").textContent = `${r.windowDaysLeft} days left to return items from order ${r.orderNumber}.`;
+    $("lines").innerHTML = r.lines.map((l) => `<div class="row g-2 align-items-center mb-2"><div class="col">${esc(l.title)} <span class="text-secondary">(${esc(l.sku)})</span></div>
+      <div class="col-auto"><input type="number" min="0" max="${l.returnable}" value="0" data-sku="${esc(l.sku)}" class="form-control qty" style="width:80px" aria-label="Quantity of ${esc(l.title)}"></div></div>`).join("");
+    $("step1").classList.add("d-none"); $("step2").classList.remove("d-none");
+  } catch (err) { show(err.message); }
+}
+async function submitReturn(e) {
+  e.preventDefault(); show();
+  const items = [...document.querySelectorAll(".qty")].map((i) => ({sku: i.dataset.sku, qty: Number(i.value)})).filter((i) => i.qty > 0);
+  if (!items.length) return show("Choose at least one item.");
+  try {
+    const r = await post("/api/returns", {...ctx, items, reason: $("reason").value});
+    $("rma").textContent = r.rma; $("label").href = r.labelUrl; $("trk").textContent = r.trackingCode;
+    $("step2").classList.add("d-none"); $("step3").classList.remove("d-none");
+  } catch (err) { show(err.message); }
+}
+</script>
+</body>
+</html>

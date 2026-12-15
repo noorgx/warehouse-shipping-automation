@@ -1,0 +1,71 @@
+name: wms
+
+x-app: &app
+  build: .
+  image: wms/app:local
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://wms:wms-local-only@postgres:5432/wms
+    SHOPIFY_BASE: http://sim:9300
+    EASYPOST_BASE: http://sim:9300/easypost
+    SHIPPO_BASE: http://sim:9300/shippo
+    SHIPSTATION_BASE: http://sim:9300/shipstation
+    ODOO_BASE: http://odoo:8069
+    ODOO_DB: odoo
+    ODOO_API_KEY: ${ODOO_API_KEY:-}
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
+  depends_on:
+    postgres: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment: {POSTGRES_USER: wms, POSTGRES_PASSWORD: wms-local-only, POSTGRES_DB: wms}
+    command: ["postgres", "-c", "max_connections=200"]
+    volumes: [pg:/var/lib/postgresql/data, ./docker/pg-init.sql:/docker-entrypoint-initdb.d/10-odoo.sql:ro]
+    ports: ["${PG_HOST_PORT:-55433}:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U wms"], interval: 3s, retries: 30}
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["node", "dist/src/migrate.js"]
+
+  app:
+    <<: *app
+    ports: ["8080:8080"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"], interval: 3s, retries: 30}
+
+  worker:
+    <<: *app
+    command: ["node", "dist/src/worker.js"]
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  sim:
+    <<: *app
+    command: ["node", "dist/sim/server.js"]
+    environment:
+      <<: *env
+      APP_URL: http://app:8080
+    ports: ["9300:9300"]
+    depends_on: {}
+
+  mailpit:
+    image: axllent/mailpit:v1.31
+    ports: ["8025:8025"]
+
+  odoo:
+    profiles: [odoo]
+    image: odoo:20.0
+    environment: {HOST: postgres, USER: odoo, PASSWORD: odoo-local-only}
+    volumes: [odoo:/var/lib/odoo, ./scripts/odoo_bootstrap.py:/bootstrap.py:ro]
+    ports: ["8069:8069"]
+    depends_on: {postgres: {condition: service_healthy}}
+
+volumes: {pg: {}, odoo: {}}
