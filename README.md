@@ -45,11 +45,25 @@ Returns portal -> RMA + cheapest return label -> warehouse scan -> on_hand += q 
 ## Screenshots
 
 <!-- gallery:screenshots:start -->
+6 screenshots from local runs (showcase, not client data).
+
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/01-returns-lookup.png"><img src="docs/screenshots/01-returns-lookup.png" alt="Returns portal: order number + email"></a><br><sub>Returns portal: order number + email</sub></td><td width="50%" valign="top"><a href="docs/screenshots/02-returns-items.png"><img src="docs/screenshots/02-returns-items.png" alt="Returnable items: quantities capped by what was delivered and already returned"></a><br><sub>Returnable items: quantities capped by what was delivered and already returned</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/03-returns-label.png"><img src="docs/screenshots/03-returns-label.png" alt="RMA and label bought from the cheapest carrier"></a><br><sub>RMA and label bought from the cheapest carrier</sub></td><td width="50%" valign="top"><a href="docs/screenshots/04-customer-emails.png"><img src="docs/screenshots/04-customer-emails.png" alt="Customer emails: shipped, backorder, return label, one per event"></a><br><sub>Customer emails: shipped, backorder, return label, one per event</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/05-backorder-email.png"><img src="docs/screenshots/05-backorder-email.png" alt="Backorder email: items by name and quantity"></a><br><sub>Backorder email: items by name and quantity</sub></td><td width="50%" valign="top"><a href="docs/screenshots/06-odoo-stock.png"><img src="docs/screenshots/06-odoo-stock.png" alt="Odoo 20 Inventory: on-hand pushed from the WMS (kettles at 0 after the 60-order race)"></a><br><sub>Odoo 20 Inventory: on-hand pushed from the WMS (kettles at 0 after the 60-order race)</sub></td></tr>
+</table>
 <!-- gallery:screenshots:end -->
 
 ## Architecture
 
 <!-- gallery:architecture:start -->
+Nine draw.io diagrams; source in `docs/diagrams/architecture.drawio`. Click for full size.
+
+<table>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/1-context.png"><img src="docs/diagrams/1-context.png" alt="1. System context"></a><br><sub>1. System context</sub></td><td width="33%" valign="top"><a href="docs/diagrams/2-containers.png"><img src="docs/diagrams/2-containers.png" alt="2. Containers"></a><br><sub>2. Containers</sub></td><td width="33%" valign="top"><a href="docs/diagrams/3-deployment.png"><img src="docs/diagrams/3-deployment.png" alt="3. Deployment"></a><br><sub>3. Deployment</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/4-data-flow.png"><img src="docs/diagrams/4-data-flow.png" alt="4. Data flow"></a><br><sub>4. Data flow</sub></td><td width="33%" valign="top"><a href="docs/diagrams/5-sequence.png"><img src="docs/diagrams/5-sequence.png" alt="5. Sequence"></a><br><sub>5. Sequence</sub></td><td width="33%" valign="top"><a href="docs/diagrams/6-use-cases.png"><img src="docs/diagrams/6-use-cases.png" alt="6. Use cases"></a><br><sub>6. Use cases</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/7-modules.png"><img src="docs/diagrams/7-modules.png" alt="7. Modules"></a><br><sub>7. Modules</sub></td><td width="33%" valign="top"><a href="docs/diagrams/8-data-model.png"><img src="docs/diagrams/8-data-model.png" alt="8. ERD"></a><br><sub>8. ERD</sub></td><td width="33%" valign="top"><a href="docs/diagrams/9-state-machines.png"><img src="docs/diagrams/9-state-machines.png" alt="9. State machine"></a><br><sub>9. State machine</sub></td></tr>
+</table>
 <!-- gallery:architecture:end -->
 
 ## Run it
@@ -77,6 +91,11 @@ Not deployed. Cost (estimate):
 ## Decisions
 
 <!-- gallery:decisions:start -->
+- [1. Stock reservations are one guarded UPDATE, backed by a CHECK constraint](docs/adr/0001-reservations-in-the-database.md)
+- [2. Allocation: one parcel if any location can, else nearest-first splits](docs/adr/0002-allocation.md)
+- [3. Rate shopping across EasyPost and Shippo; express never downgrades](docs/adr/0003-rate-shopping.md)
+- [4. Webhooks: verify, dedupe, answer fast; side effects through an outbox](docs/adr/0004-webhooks-and-outbox.md)
+- [5. Odoo via the JSON-2 API; providers behind a simulator in CI](docs/adr/0005-odoo-and-providers.md)
 <!-- gallery:decisions:end -->
 
 ## Limits
