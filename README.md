@@ -1,10 +1,12 @@
 # Warehouse, Inventory & Shipping Automation
 
-Showcase project (not client work). The fulfilment back office for a Shopify store with two UK warehouses and a Dutch
-3PL: multi-location stock with oversell-proof reservations, allocation, rate shopping across EasyPost and Shippo,
-labels, tracking emails, a returns portal, ShipStation for the 3PL, and stock kept in step with Odoo.
+Showcase project (not client work). The fulfilment back office for a Shopify store with two UK warehouses and a Dutch 3PL.
 
-Node 24 · TypeScript · Fastify · Postgres 17 · Odoo 20 (JSON-2 API) · EasyPost · Shippo · ShipStation · Shopify Admin GraphQL · Tabler
+- **Stock:** multi-location, with oversell-proof reservations and allocation.
+- **Shipping:** rate shopping across EasyPost and Shippo, labels, tracking emails.
+- **Returns:** a returns portal; ShipStation for the 3PL.
+- **Odoo:** stock kept in step with Odoo.
+- **Stack:** Node 24, TypeScript, Fastify, Postgres 17, Odoo 20 (JSON-2 API), EasyPost, Shippo, ShipStation, Shopify Admin GraphQL, Tabler.
 
 ![Returns portal](docs/returns-portal.png)
 
@@ -19,14 +21,11 @@ Node 24 · TypeScript · Fastify · Postgres 17 · Odoo 20 (JSON-2 API) · EasyP
 | Odoo 20 | real Inventory instance in CI; after the run, Odoo on-hand equals the WMS for all 12 location/SKU rows (41 stock pushes) |
 | Tests | 11 unit (allocation, rate choice, Shopify and EasyPost HMAC, backorder email) + 11 e2e + Odoo parity |
 
-## Screenshots
 Local stack after the end-to-end run and the Odoo stock push.
 
-| | |
-|---|---|
-| ![Lookup](docs/screenshots/01-returns-lookup.png) **Returns portal:** order number + email | ![Items](docs/screenshots/02-returns-items.png) **Returnable items:** quantities capped by what was delivered and already returned |
-| ![Label](docs/screenshots/03-returns-label.png) **RMA and label** bought from the cheapest carrier | ![Emails](docs/screenshots/04-customer-emails.png) **Customer emails:** shipped, backorder, return label, one per event |
-| ![Backorder](docs/screenshots/05-backorder-email.png) **Backorder email:** items by name and quantity | ![Odoo](docs/screenshots/06-odoo-stock.png) **Odoo 20 Inventory:** on-hand pushed from the WMS (kettles at 0 after the 60-order race) |
+## What testing found
+
+Not recorded for this project beyond the numbers above.
 
 ## How it works
 
@@ -43,6 +42,16 @@ EasyPost tracker.updated (HMAC) -> one event + email per status -> order deliver
 Returns portal -> RMA + cheapest return label -> warehouse scan -> on_hand += q -> Odoo
 ```
 
+## Screenshots
+
+<!-- gallery:screenshots:start -->
+<!-- gallery:screenshots:end -->
+
+## Architecture
+
+<!-- gallery:architecture:start -->
+<!-- gallery:architecture:end -->
+
 ## Run it
 
 ```bash
@@ -54,16 +63,9 @@ curl -X POST -H "Authorization: Bearer warehouse-local-only" localhost:8080/api/
 
 Returns portal: http://localhost:8080/returns/ · stock: http://localhost:8080/api/stock · Odoo: http://localhost:8069
 
-## Live accounts (todo, needs the owner)
+## Cloud version
 
-| Needs | Change |
-|---|---|
-| Shopify app (custom app token, webhook secret) | `SHOPIFY_BASE`, `SHOPIFY_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`; register orders/create |
-| EasyPost and Shippo accounts (test keys first) | `EASYPOST_*`, `SHIPPO_*`, EasyPost webhook secret |
-| ShipStation (or the 3PL's API) | `SHIPSTATION_*`, SHIP_NOTIFY webhook |
-| Production Odoo | `ODOO_BASE`, `ODOO_DB`, API key of an integration user |
-
-## Cost (estimate)
+Not deployed. Cost (estimate):
 
 | Item | Monthly |
 |---|---|
@@ -72,8 +74,18 @@ Returns portal: http://localhost:8080/returns/ · stock: http://localhost:8080/a
 | Shippo | free plan (pay per label), Pro from $19 |
 | Odoo | Community self-hosted $0; Odoo Online per user |
 
-## Docs
+## Decisions
 
-- Diagrams: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio), 9 pages (context, containers,
-  deployment, data flow, sequence with failure paths, use cases, modules, ERD, state machines).
-- ADRs: [docs/adr](docs/adr).
+<!-- gallery:decisions:start -->
+<!-- gallery:decisions:end -->
+
+## Limits
+
+- Not run against live accounts; the simulator stands in for the providers. Needs the owner:
+
+| Needs | Change |
+|---|---|
+| Shopify app (custom app token, webhook secret) | `SHOPIFY_BASE`, `SHOPIFY_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`; register orders/create |
+| EasyPost and Shippo accounts (test keys first) | `EASYPOST_*`, `SHIPPO_*`, EasyPost webhook secret |
+| ShipStation (or the 3PL's API) | `SHIPSTATION_*`, SHIP_NOTIFY webhook |
+| Production Odoo | `ODOO_BASE`, `ODOO_DB`, API key of an integration user |

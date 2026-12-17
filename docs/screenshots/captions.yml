@@ -1,0 +1,6 @@
+01-returns-lookup.png: "Returns portal: order number + email"
+02-returns-items.png: "Returnable items: quantities capped by what was delivered and already returned"
+03-returns-label.png: "RMA and label bought from the cheapest carrier"
+04-customer-emails.png: "Customer emails: shipped, backorder, return label, one per event"
+05-backorder-email.png: "Backorder email: items by name and quantity"
+06-odoo-stock.png: "Odoo 20 Inventory: on-hand pushed from the WMS (kettles at 0 after the 60-order race)"
